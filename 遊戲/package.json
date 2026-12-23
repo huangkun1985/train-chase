@@ -1,0 +1,8 @@
+{
+  "name": "train-chase",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "python build.py", "test": "python test_game.py && node test_level.mjs" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
