@@ -23,7 +23,3 @@ PS1 低面數風嘅 3D 跑酷小遊戲：爸爸喺車廂追 Quinney。手機、�
 喺 `遊戲/` 入面行 `npm install`，再行 `python build.py`。測試：`python test_game.py`（要 Python Playwright 同 Chrome）、`node test_level.mjs`。
 
 Blender 場景、製作腳本同錄影冇放入呢個 repo。
-
-## 私隱
-
-角色係照住屋企人做，呢個 repo 要保持私人（private）。
