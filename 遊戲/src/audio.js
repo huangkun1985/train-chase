@@ -19,6 +19,8 @@ function loadAll() { for (const n in SND) { const b = atob(SND[n]), a = new Uint
 export const ready = () => Object.keys(buf).length === Object.keys(SND).length;
 function P(n, g = 1, rate = 1, delay = 0) { if (!buf[n]) return; const s = ac.createBufferSource(), v = ac.createGain(), t = ac.currentTime + delay; s.buffer = buf[n]; s.playbackRate.value = rate; v.gain.value = g; s.connect(v); v.connect(sfx); s.start(t); const o = { s, v }; (live[n] ||= new Set()).add(o); s.onended = () => live[n].delete(o); }
 export function stop(n, fade = .08) { if (!ac || !live[n]) return; const t = ac.currentTime; for (const o of live[n]) { o.v.gain.setTargetAtTime(0, t, fade / 3); try { o.s.stop(t + fade); } catch { } } }
+let voN = null; export function vo(k) { const n = 'vo_' + k; if (!ac || !buf[n]) return 0; voN = n; played.push(n); const t = ac.currentTime, d = buf[n].duration; P(n, .9); mus.gain.setTargetAtTime(.09, t, .08); mus.gain.setTargetAtTime(.26, t + d, .3); return d; }     // 報站：音樂自動細聲
+export function voStop() { if (voN) stop(voN, .1); voN = null; if (ac) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(.26, ac.currentTime, .2); } }
 function loop(n, g) { wantLoop[n] = g; if (!ac || !buf[n]) return; let o = loops[n]; if (!o) { if (!g) return; const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = buf[n]; s.loop = true; s.loopStart = .25; s.loopEnd = .25 + LOOPS[n]; v.gain.value = 0; s.connect(v); v.connect(out); s.start(0, .25); o = loops[n] = { s, v }; } o.v.gain.setTargetAtTime(g, ac.currentTime, .35); }
 export const setRumble = v => { if (wantLoop.train !== v) loop('train', v); };        // 車廂行車聲
 export const setStation = v => { if (wantLoop.station !== v) loop('station', v); };   // 月台環境聲

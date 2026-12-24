@@ -46,7 +46,7 @@ let S = { mode: 'load' }, paused = false, bot = Q.has('bot'), clock = 0;
 const objs = [], ui = { hint: null };
 function clearObjs() { for (const o of objs) scene.remove(o.m, ...(o.sh ? [o.sh] : [])); objs.length = 0; for (const f of fx) scene.remove(f.m); fx.length = 0; }
 function newRun() {
-  clearObjs(); const seed = +(Q.get('seed') || (Math.random() * 1e9 | 0)); S = { mode: 'intro', seed, t: 0, it: 0, d: 0, x: 0, lane: 1, y: 0, vy: 0, act: 'run', at: 0, inv: 0, stun: null, slow: 0, gap: 7, qx: 0, qlane: 1, qy: 0, qact: 'run', qt: 0, qlook: 3, score: 0, got: 0, hits: 0, ducks: 0, crates: 0, magnet: 0, dash: 0, buf: null, v: 0, orbit: 0, lvl: new Level(seed, true), spawned: 0, tuts: {}, bump: 0, fin: null, shake: 0, ev: [] }; ui.hint = null;
+  clearObjs(); const seed = +(Q.get('seed') || (Math.random() * 1e9 | 0)); S = { mode: 'intro', seed, t: 0, it: 0, d: 0, x: 0, lane: 1, y: 0, vy: 0, act: 'run', at: 0, inv: 0, stun: null, slow: 0, gap: 7, qx: 0, qlane: 1, qy: 0, qact: 'run', qt: 0, qlook: 3, score: 0, got: 0, hits: 0, ducks: 0, crates: 0, magnet: 0, dash: 0, buf: null, v: 0, orbit: 0, lvl: new Level(seed, true), spawned: 0, tuts: {}, bump: 0, fin: null, shake: 0, ev: [], pas: [], paQ: null }; { const a = ['tart', 'bolo'], b = ['norun', 'lost', 'chase', 'duck']; for (const q of [a, b]) q.sort(() => Math.random() - .5); S.paQ = [[8, a[0]], [20, b[0]], [32, a[1]], [43, b[1]]]; } paStop(); ui.hint = null;
   dad.stars.visible = quin.duck.visible = dad.pow.visible = false; $('#end').hidden = true; $('#title').hidden = true; $('#hud').hidden = true; $('#skip').hidden = false; $('#tap').hidden = true; bubble(null); hint(null); st.g.visible = true; units.forEach(u => u.visible = false); st.L.position.set(-.76, 0, -9.24); st.R.position.set(.76, 0, -9.24); st.flaps.forEach(f => f.scale.x = f.userData.s); quin.root.visible = dad.root.visible = true; T.lines.visible = false; S.intro = { ph: 0, t: 0, dd: -5.4, qd: -2.6, qx: 0, tap: false, f: {} }; quin.play('Run', { fade: 0 }); dad.play('Run', { fade: 0 }); AU.music(false); AU.setRumble(0); AU.setStation(.2); for (const n of ['cheer', 'gap', 'doorbeep', 'warn']) AU.stop(n);
 }
 // ---------- 開場：拍卡 → 月台 → 飛身入車廂 ----------
@@ -107,6 +107,12 @@ function stun(dt) {
   if (s.t > 2.1) { S.stun = null; S.act = 'run'; S.inv = 1.5; dad.play('Run'); if (S.buf) { const k = S.buf.k; S.buf = null; input(k); } }
   S.orbit = damp(S.orbit, s.t < 1.5 ? 1 : 0, s.t < 1.5 ? 11 : 9, dt);
 }
+// ---------- 搞笑報站（原創 AI 廣播聲；LED 字幕同步） ----------
+const PA = { tart: '下一站 蛋撻環｜落車嘅乘客 請先抹嘴', bolo: '下一站 菠蘿角｜菠蘿包入面 係冇菠蘿嘅｜敬請留意', norun: '請勿喺車廂內奔跑｜爸爸 講緊你呀', pole: '請緊握扶手｜唔好用塊面握', lost: '有乘客遺失咗一位爸爸｜請小朋友到客務中心認領', chase: '三號車廂有位爸爸 追緊佢個女｜我哋都好想知結果', duck: '請勿靠近車門｜請靠近鴨仔', end: '終點站到喇 多謝乘搭｜爸爸 今晚早啲瞓' };
+let pa = null; function announce(k) { const d = AU.vo(k); if (!d) return; const parts = PA[k].split('｜'), n = parts.join('').length; let t = 0; pa = { t: 0, d, k, cues: parts.map(x => { const c = { at: t, x }; t += d * x.length / n; return c; }), i: -1 }; S.pas && S.pas.push(k); }
+function paStop() { if (pa) { pa = null; AU.voStop(); } $('#pa').hidden = true; }
+function paTick(dt) { if (!pa) return; pa.t += dt; if (pa.t > pa.d + .5) { pa = null; $('#pa').hidden = true; return; } const i = pa.cues.filter(c => c.at <= pa.t).length - 1; if (i !== pa.i) { pa.i = i; $('#pa').hidden = false; $('#pa').textContent = pa.cues[i].x; } }
+function paPlan() { if (S.fin) return; if (S.stun && S.stun.pole && !S.paPole && S.stun.t > .75) { S.paPole = 1; paStop(); announce('pole'); return; } if (!pa && S.paQ.length && S.t > S.paQ[0][0] && !S.stun) announce(S.paQ.shift()[1]); }
 // ---------- 追逐 ----------
 function run(dt) {
   S.t += dt; const base = speedAt(S.t); S.inv = Math.max(0, S.inv - dt); S.magnet = Math.max(0, S.magnet - dt); S.shake = Math.max(0, S.shake - dt);
@@ -131,7 +137,7 @@ function run(dt) {
   if (!S.stun) S.gap -= dt * (.045 + (S.dash > 0 ? .3 : 0)); S.gap = clamp(S.gap, S.t < CATCH_T ? 2.6 : 1.6, 12.5);
   if (S.t >= CATCH_T && S.gap <= 2.75 && !S.stun && S.act === 'run') endRun('catch'); else if (S.t >= RUN_T && !S.stun && S.act === 'run') endRun('arrive');
   if (S.hey && S.t > .95) { S.hey = 0; bubble('quin', '捉我啊！', 1.4); }
-  quinney(dt); hud(); tutorial();
+  paPlan(); quinney(dt); hud(); tutorial();
 }
 function take(o) { o.dead = true; scene.remove(o.m); if (o.sh) scene.remove(o.sh); const duck = o.k === 'duck'; S.got++; S.score += duck ? 100 : 10; S.gap -= duck ? .25 : .02; if (duck) S.ducks++; AU.play(duck ? 'duck' : 'item'); burst('star', duck ? 7 : 2, o.m.position, duck ? 2.5 : 1.3, duck ? .55 : .32); pop(); }
 function crack(o) { o.dead = true; scene.remove(o.m); scene.remove(o.sh); S.crates++; S.score += 50; AU.play('crate'); AU.play('power'); v3.copy(o.m.position).setY(.5); burst('crate_plank', 9, v3, 3.6); burst('crate_chip', 9, v3, 3.2, .9); burst('star', 5, v3, 3, .6); S.shake = .15; if (o.pow === 'bolt') { S.dash = 3; T.lines.visible = true; say('加速！', .9); AU.play('whoosh'); } else { S.magnet = 8; say('磁石！', .9); } S.ev.push({ e: 'crate', pow: o.pow, t: S.t }); }
@@ -147,13 +153,13 @@ function quinney(dt) {
 function autopilot() { const r = S.lvl.rows.find(w => w.d > S.d - .1); if (!r || S.stun) return; const dd = r.d - S.d, tt = dd / Math.max(3, S.v); if (tt < .85 && S.lane !== r.guide && !(S.x - (S.lane - 1) * LANE > .3)) { input(r.guide < S.lane ? 'L' : 'R'); } const k = r.lanes[S.lane] && KIND[r.lanes[S.lane]]; if (S.lane === r.guide && k === 'jump' && tt < .3 && S.act === 'run') input('U'); if (S.lane === r.guide && k === 'slide' && tt < .28 && S.act === 'run') input('D'); }
 function tutorial() { const r = S.lvl.rows.find(w => w.hint && w.d > S.d + .3); if (r && !S.stun && r.d - S.d < 11) hint(r.hint); else hint(null); }
 // ---------- 結尾 ----------
-function endRun(kind) { S.fin = { kind, t: 0, f: {} }; S.dash = 0; S.magnet = 0; dad.pow.visible = false; T.lines.visible = false; hint(null); for (const o of objs) if (!o.dead && o.d > S.d - 1) { scene.remove(o.m); if (o.sh) scene.remove(o.sh); o.dead = true; } dad.root.visible = true; }
+function endRun(kind) { paStop(); S.fin = { kind, t: 0, f: {} }; S.dash = 0; S.magnet = 0; dad.pow.visible = false; T.lines.visible = false; hint(null); for (const o of objs) if (!o.dead && o.d > S.d - 1) { scene.remove(o.m); if (o.sh) scene.remove(o.sh); o.dead = true; } dad.root.visible = true; }
 function finish(dt) {
   const F = S.fin, one = (k, f) => { if (!F.f[k]) { F.f[k] = 1; f(); } }; F.t += dt; S.y = 0;
   if (F.t < 1.25) {       // 追到／到站：收步
     one('a', () => { if (F.kind === 'catch') { dad.play('Reach', { once: true, len: 1.0 }); say('捉到喇！', 1.2); quin.play('LookBack', { speed: .9 }); } else { dad.play('Run', {}); say('到站喇！', 1.2); quin.play('LookBack', {}); } S.orbit = 0; }); S.v = damp(S.v, F.kind === 'catch' ? 3 : 1.5, 3, dt); S.d += S.v * dt; S.x = damp(S.x, -.5, 6, dt); S.qx = damp(S.qx, .42, 6, dt); S.gs = damp(S.gs, F.kind === 'catch' ? .95 : 3, F.kind === 'catch' ? 3 : 1, dt); S.lane = 1; return;
   }
-  one('b', () => { flash(); AU.music(false); AU.setRumble(.09); AU.play('win'); if (F.kind !== 'catch') setTimeout(() => S.mode === 'end' && AU.play('gap'), 2600); S.v = 0; clearObjs(); $('#hud').hidden = true; S.mode = 'end'; S.d = Math.round((S.d - 2) / UNIT) * UNIT + 8; quin.play('Win', { fade: 0, once: true, speed: .9 }); dad.play(F.kind === 'catch' && dad.has('Win') ? 'Win' : dad.has('Tired') ? 'Tired' : 'Idle', { fade: 0 }); });
+  one('b', () => { flash(); AU.music(false); AU.setRumble(.09); AU.play('win'); if (F.kind !== 'catch') setTimeout(() => S.mode === 'end' && S.fin === F && announce('end'), 2600); S.v = 0; clearObjs(); $('#hud').hidden = true; S.mode = 'end'; S.d = Math.round((S.d - 2) / UNIT) * UNIT + 8; quin.play('Win', { fade: 0, once: true, speed: .9 }); dad.play(F.kind === 'catch' && dad.has('Win') ? 'Win' : dad.has('Tired') ? 'Tired' : 'Idle', { fade: 0 }); });
 }
 function ending(dt) {
   const F = S.fin; F.t += dt; const e = F.t - 1.25; dad.root.position.set(-.45, 0, -S.d + .05); dad.root.rotation.y = .42; quin.root.position.set(.42, 0, -S.d + .7); quin.root.rotation.y = -.06; const k = ease(clamp(e / 1.3, 0, 1)); cam.position.set(lerp(.9, .1, k), lerp(1.0, 1.28, k), -S.d + lerp(3.2, 4.7, k)); cam.lookAt(0, lerp(1.0, 1.06, k), -S.d);
@@ -173,7 +179,7 @@ let hs = ''; function hud() { const k = clamp(1 - (S.gap - 2) / 9.5, 0, 1), s = 
 const go = () => { AU.start(); AU.play('ui'); newRun(); };
 function pause(v = !paused) { if (S.mode !== 'run' && S.mode !== 'intro') return; paused = v; $('#pause').hidden = !v; AU.suspend(v); }
 function mute() { const v = store.get('mute') !== '1'; store.set('mute', v ? '1' : '0'); setMute(v); } function setMute(v) { ui.muted = v; AU.setOn(!v); document.querySelectorAll('.mute').forEach(b => { b.classList.toggle('off', v); b.setAttribute('aria-label', v ? '開聲' : '靜音'); }); }
-function title() { clearObjs(); S = { mode: 'title', t: 0, d: 6, v: 0, x: 0 }; paused = false; $('#pause').hidden = true; $('#end').hidden = $('#hud').hidden = $('#skip').hidden = $('#tap').hidden = true; $('#title').hidden = false; st.g.visible = false; units.forEach((u, i) => { u.visible = true; u.userData.n = i - 1; }); quin.duck.visible = dad.stars.visible = dad.pow.visible = T.lines.visible = false; bubble(null); hint(null); quin.play('LookBack', { fade: 0 }); dad.play('Run', { fade: 0 }); AU.music(false); AU.setStation(0); AU.setRumble(.18); for (const n of ['cheer', 'gap', 'doorbeep', 'warn']) AU.stop(n); }
+function title() { paStop(); clearObjs(); S = { mode: 'title', t: 0, d: 6, v: 0, x: 0 }; paused = false; $('#pause').hidden = true; $('#end').hidden = $('#hud').hidden = $('#skip').hidden = $('#tap').hidden = true; $('#title').hidden = false; st.g.visible = false; units.forEach((u, i) => { u.visible = true; u.userData.n = i - 1; }); quin.duck.visible = dad.stars.visible = dad.pow.visible = T.lines.visible = false; bubble(null); hint(null); quin.play('LookBack', { fade: 0 }); dad.play('Run', { fade: 0 }); AU.music(false); AU.setStation(0); AU.setRumble(.18); for (const n of ['cheer', 'gap', 'doorbeep', 'warn']) AU.stop(n); }
 $('#go').onclick = go; $('#again').onclick = go; $('#skip').onclick = () => { AU.start(); if (S.mode === 'intro') { S.y = 0; startRun(); } }; $('#bP').onclick = () => { AU.play('ui'); pause(); }; $('#resume').onclick = () => { pause(false); AU.play('ui'); }; $('#restart').onclick = () => { pause(false); go(); }; $('#home').onclick = $('#home2').onclick = () => { if (paused) pause(false); title(); }; $('#tap').onclick = () => { AU.start(); input('U'); }; document.querySelectorAll('.mute').forEach(b => b.onclick = () => { AU.start(); mute(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && (S.mode === 'run' || S.mode === 'intro') && !paused) pause(true); });
 // ---------- 每格 ----------
@@ -194,7 +200,7 @@ function view(dt) {
   if (popT > 0) { popT -= dt; $('#sc').style.transform = popT > 0 ? 'scale(1.18)' : ''; } if (sayT > 0 && (sayT -= dt) <= 0) $('#say').hidden = true;
   if (bub) { bub.s -= dt; if (bub.s <= 0) bubble(null); else { const a = bub.w === 'dad' ? dad : quin; a.root.updateMatrixWorld(true); a.bone('head', v3); v3.y += bub.w === 'dad' ? .5 : .55; v3.project(cam); const e = $('#bub'), vis = v3.z < 1; e.style.opacity = vis ? 1 : 0; const w = fr.clientWidth, h = fr.clientHeight, hw = e.offsetWidth / 2 + 6; e.style.left = clamp((v3.x * .5 + .5) * w, hw, w - hw) + 'px'; e.style.top = clamp((-v3.y * .5 + .5) * h, h * .16, h * .8) + 'px'; } }
 }
-function tick(dt) { clock += dt; if (S.mode === 'intro') intro(dt); else if (S.mode === 'run') run(dt); else if (S.mode === 'end') ending(dt); dad.tick(dt); quin.tick(dt); }
+function tick(dt) { clock += dt; if (S.mode === 'intro') intro(dt); else if (S.mode === 'run') run(dt); else if (S.mode === 'end') ending(dt); dad.tick(dt); quin.tick(dt); paTick(dt); }
 function draw() { R.info.reset(); R.setRenderTarget(rt); R.render(scene, cam); R.setRenderTarget(null); R.render(postS, postC); }
 let last = 0, acc = 0; const FS = 1 / 120, frames = [];
 function advance(dt) { if (paused) return; acc += dt; let n = 0; while (acc >= FS && n++ < 16) { tick(FS); acc -= FS; } if (n >= 16) acc = 0; view(dt); }

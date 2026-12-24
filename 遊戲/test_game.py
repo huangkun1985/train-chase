@@ -53,7 +53,22 @@ def sounds(p):          # 錄音全部解到碼、逐個播得出聲、開場真
     b,g=page(p,'seed=5'); g.mouse.click(5,400); g.wait_for_function('__G.AU.ready()',timeout=15000)
     r=g.evaluate('''async()=>{const st=__G.AU.stream(),ac=new AudioContext(),an=ac.createAnalyser();ac.createMediaStreamSource(st).connect(an);an.fftSize=2048;const a=new Float32Array(2048),o={};__G.AU.setRumble(0);await new Promise(k=>setTimeout(k,1500));for(const n of ['step','beep','gate','warn','chime','gap','door','jump','land','slide','lane','whoosh','item','duck','crate','power','clang','crash','bump_bag','bump_wet','bump_steam','dizzy','giggle','go','ui','win','star']){__G.AU.play(n);let m=0;for(let i=0;i<14;i++){await new Promise(k=>setTimeout(k,25));an.getFloatTimeDomainData(a);for(const v of a)m=Math.max(m,Math.abs(v))}o[n]=+m.toFixed(3)}return o}'''); print('  ',r); ok(all(v>.03 for v in r.values()),{k:v for k,v in r.items() if v<=.03})
     ok(not g.errs,g.errs); b.close()
-ALL=dict(sounds=sounds,bots=bots,keyboard=keyboard,touch=touch,crashes=crashes,ends=ends,anims=anims)
+def announce(p):        # 搞笑報站：成局排程、字幕、撞柱插播、到站結局
+    b,g=page(p,'step=1&seed=8&bot=1',(360,640)); g.mouse.click(5,400); g.wait_for_function('__G.AU.ready()',timeout=15000); s=lambda t:g.evaluate(f'__G.step({t})'); g.evaluate('__G.go();document.querySelector("#skip").click()'); seen=set(); n=0
+    while st(g,'mode')=='run' and n<160 and st(g,'t')<48:
+        s(.4); n+=1
+        if g.is_visible('#pa'):
+            x=g.inner_text('#pa'); w=g.evaluate('(()=>{const r=document.querySelector("#pa").getBoundingClientRect();return [r.left,r.right,innerWidth]})()'); ok(w[0]>=0 and w[1]<=w[2],(x,w)); seen.add(x)
+        if st(g,'fin'): break
+    print('  ',st(g,'pas'),seen); ok(len(st(g,'pas'))>=3,'播咗幾多段')
+    g.evaluate('__G.go();document.querySelector("#skip").click();__G.setBot(false);__G.S.lvl.rows.length=0;__G.S.lvl.n=9;__G.S.spawned=0;(()=>{const L=__G.S.lvl,o=L.next.bind(L);L.next=()=>{const r=o();r.lanes=r.n===9?[null,"pole",null]:[null,null,null];return r}})()'); n=0
+    while not st(g,'stun') and n<200: s(.05); n+=1
+    s(1); ok(st(g,'pas')==['pole'] and '扶手' in g.inner_text('#pa'),st(g,'pas')); s(1.5); g.evaluate('__G.S.t=59.9;__G.S.gap=9'); n=0
+    while st(g,'mode')!='end' and n<100: s(.1); n+=1
+    s(1); g.wait_for_timeout(2800); s(.2); ok(st(g,'pas')[-1]=='end' and g.is_visible('#pa'),st(g,'pas')); g.wait_for_timeout(600)
+    if os.environ.get('SHOT'): g.screenshot(path=os.environ['SHOT']+'/pa_end.png')
+    ok(not g.errs,g.errs); b.close()
+ALL=dict(announce=announce,sounds=sounds,bots=bots,keyboard=keyboard,touch=touch,crashes=crashes,ends=ends,anims=anims)
 if __name__=='__main__':
     n=sys.argv[1:]
     if len(n)==1:

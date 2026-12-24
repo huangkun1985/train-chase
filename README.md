@@ -34,3 +34,5 @@ Blender 場景、製作腳本同錄影冇放入呢個 repo。
 - [LS_33514_HK_trainMTR.wav](https://freesound.org/s/441113/)，kevp888，CC BY 4.0
 
 以上錄音有剪短、降噪同調音量。同港鐵公司冇關係。
+
+搞笑報站係 AI 生成嘅原創聲線（Seed Audio 1.5），唔係真廣播員。
