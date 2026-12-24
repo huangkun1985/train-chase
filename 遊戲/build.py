@@ -8,3 +8,5 @@ a='window.GLB='+json.dumps(g)+';'; open('assets.js','w',encoding='utf8').write(a
 for t,c in(('assets.js',a),('game.js',js)):
     s=f'<script src="{t}"></script>'; assert h.count(s)==1; h=h.replace(s,'<script>'+c+'</script>')
 open('../車廂追逐戰_單檔版.html','w',encoding='utf8').write(h); print('單檔版',round(len(h.encode())/1e6,2),'MB',list(g))
+if os.path.exists('../.nojekyll'):      # GitHub Pages 首頁：同 遊戲/index.html 一樣，只改素材路徑
+    p=open('index.src.html',encoding='utf8').read().replace('src="assets.js"','src="遊戲/assets.js"').replace('src="game.js"','src="遊戲/game.js"'); open('../index.html','w',encoding='utf8').write(p)
