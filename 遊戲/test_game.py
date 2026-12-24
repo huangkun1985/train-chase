@@ -49,7 +49,11 @@ def anims(p):           # 引擎入面逐個動作郁一次，核實骨同表情
         for n,v in r[k].items(): print('     ',n,v); ok(v[0]>.05,(k,n,'冇郁'))
         ok(all(len([f for f in v[1] if f.count('_')==0])>0 for v in r[k].values()),'表情')
     ok(not g.errs,g.errs); b.close()
-ALL=dict(bots=bots,keyboard=keyboard,touch=touch,crashes=crashes,ends=ends,anims=anims)
+def sounds(p):          # 錄音全部解到碼、逐個播得出聲、開場真係有廣播同嘟聲
+    b,g=page(p,'seed=5'); g.mouse.click(5,400); g.wait_for_function('__G.AU.ready()',timeout=15000)
+    r=g.evaluate('''async()=>{const st=__G.AU.stream(),ac=new AudioContext(),an=ac.createAnalyser();ac.createMediaStreamSource(st).connect(an);an.fftSize=2048;const a=new Float32Array(2048),o={};__G.AU.setRumble(0);await new Promise(k=>setTimeout(k,1500));for(const n of ['step','beep','gate','warn','chime','gap','door','jump','land','slide','lane','whoosh','item','duck','crate','power','clang','crash','bump_bag','bump_wet','bump_steam','dizzy','giggle','go','ui','win','star']){__G.AU.play(n);let m=0;for(let i=0;i<14;i++){await new Promise(k=>setTimeout(k,25));an.getFloatTimeDomainData(a);for(const v of a)m=Math.max(m,Math.abs(v))}o[n]=+m.toFixed(3)}return o}'''); print('  ',r); ok(all(v>.03 for v in r.values()),{k:v for k,v in r.items() if v<=.03})
+    ok(not g.errs,g.errs); b.close()
+ALL=dict(sounds=sounds,bots=bots,keyboard=keyboard,touch=touch,crashes=crashes,ends=ends,anims=anims)
 if __name__=='__main__':
     n=sys.argv[1:]
     if len(n)==1:

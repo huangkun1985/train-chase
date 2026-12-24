@@ -25,3 +25,12 @@ PS1 低面數風嘅 3D 跑酷小遊戲：爸爸喺車廂追 Quinney。手機、�
 喺 `遊戲/` 入面行 `npm install`，再行 `python build.py`。測試：`python test_game.py`（要 Python Playwright 同 Chrome）、`node test_level.mjs`。
 
 Blender 場景、製作腳本同錄影冇放入呢個 repo。
+
+## 音效鳴謝
+
+音效係 freesound.org 嘅真實錄音，全部出處喺 `音效鳴謝.txt`。
+
+- [Exit gate at the MTR station](https://freesound.org/s/388410/)，jumpbug99，CC BY-NC 4.0（不可商用）
+- [LS_33514_HK_trainMTR.wav](https://freesound.org/s/441113/)，kevp888，CC BY 4.0
+
+以上錄音有剪短、降噪同調音量。同港鐵公司冇關係。
